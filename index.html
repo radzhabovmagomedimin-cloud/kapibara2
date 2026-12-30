@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Капибары с пушками 2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body { background: #1e242b; color: #fff; font-family: 'Courier New', Courier, monospace; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+
+  #ui-layer { position: absolute; inset: 0; pointer-events: none; }
+  .top-bar { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 15px; }
+  .pixel-box { background: #455a64; border: 4px solid #1c262b; box-shadow: inset 3px 3px 0 #78909c, inset -3px -3px 0 #263238; padding: 6px 12px; font-weight: bold; text-shadow: 2px 2px 0 #000; pointer-events: auto; cursor: pointer; }
+  .pixel-box:active { transform: translateY(2px); }
+  
+  .controls { position: absolute; bottom: 15px; width: 100%; display: flex; justify-content: space-between; padding: 0 20px; pointer-events: auto; }
+  .dpad, .actions { display: flex; gap: 12px; align-items: flex-end; }
+  .btn { width: 64px; height: 64px; background: rgba(69, 90, 100, 0.75); border: 4px solid #1c262b; box-shadow: inset 3px 3px 0 #90a4ae; color: #fff; font-size: 22px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  .btn:active { background: rgba(120, 144, 156, 0.9); }
+  .btn-fire { width: 78px; height: 78px; background: rgba(211, 47, 47, 0.8); border-color: #210000; box-shadow: inset 3px 3px 0 #ff8a80; }
+  .btn-pick { font-size: 13px; text-align: center; background: rgba(255, 160, 0, 0.8); box-shadow: inset 3px 3px 0 #ffe082; }
+
+  #menu { position: absolute; inset: 0; background: rgba(20, 25, 30, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; pointer-events: auto; z-index: 10; padding: 12px; overflow-y: auto; }
+  .menu-header { display: flex; gap: 12px; margin-bottom: 10px; align-items: center; }
+  .panel { background: #37474f; border: 5px solid #101619; box-shadow: inset 4px 4px 0 #607d8b, inset -4px -4px 0 #263238; padding: 12px; width: 100%; max-width: 600px; margin-bottom: 10px; }
+  .panel-title { font-size: 20px; font-weight: bold; text-align: center; letter-spacing: 2px; text-shadow: 3px 3px 0 #101619; margin-bottom: 10px; }
+  
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 8px; }
+  .slot { background: #263238; border: 3px solid #101619; box-shadow: inset 2px 2px 0 #455a64; padding: 6px; text-align: center; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 68px; }
+  .slot.active { border-color: #ffca28; background: #455a64; }
+  .slot canvas { width: 56px; height: 28px; margin-bottom: 4px; }
+
+  .play-btn { background: #43a047; border: 4px solid #1b5e20; box-shadow: inset 3px 3px 0 #81c784; color: #fff; padding: 12px 45px; font-size: 22px; font-weight: bold; text-shadow: 2px 2px 0 #000; cursor: pointer; margin: 5px 0 25px; }
+  #msg { position: absolute; top: 30%; width: 100%; text-align: center; font-size: 30px; font-weight: bold; text-shadow: 4px 4px 0 #000; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui-layer">
+  <div class="top-bar">
+    <div class="pixel-box">ИГРОК: <span id="p1-wep">ЛАПЫ</span></div>
+    <div style="display:flex; gap:8px;">
+      <div class="pixel-box" id="score-box">0 : 0</div>
+      <div class="pixel-box" onclick="openMenu()">МЕНЮ [ESC]</div>
+    </div>
+    <div class="pixel-box">БОТ: <span id="p2-wep">ЛАПЫ</span></div>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div class="btn" id="btn-left">◀</div>
+      <div class="btn" id="btn-right">▶</div>
+    </div>
+    <div class="actions">
+      <div class="btn btn-pick" id="btn-pick">ПОДНЯТЬ<br>[E]</div>
+      <div class="btn" id="btn-jump">▲</div>
+      <div class="btn btn-fire" id="btn-fire">🔥</div>
+    </div>
+  </div>
+</div>
+
+<div id="menu">
+  <div class="menu-header">
+    <div class="pixel-box" onclick="toggleSound()">ЗВУК: <span id="snd-txt">ВКЛ</span></div>
+    <div class="pixel-box" style="color:#ffd54f;">💰 МОНЕТЫ: <span id="coins-val">0</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">АРСЕНАЛ ПУШЕК</div>
+    <div class="grid" id="wep-showcase"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">СКИНЫ ПЕРСОНАЖЕЙ</div>
+    <div class="grid" id="skin-list"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">ВЫБОР ЛОКАЦИИ</div>
+    <div class="grid" id="map-list"></div>
+  </div>
+
+  <button class="play-btn" onclick="startGame()">ИГРАТЬ</button>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+let coins = parseInt(localStorage.getItem('capy2_coins')) || 300;
+let unlockedSkins = JSON.parse(localStorage.getItem('capy2_skins')) || ['capybara'];
+let currentSkin = localStorage.getItem('capy2_cur_skin') || 'capybara';
+let currentMapIdx = 0;
+let soundOn = true;
+
+const SKINS = [
+  { id: 'capybara', name: 'Капибара', price: 0, body: '#8d5524', snout: '#5d4037', ear: '#4e342e', extra: 'capy' },
+  { id: 'raccoon', name: 'Енот', price: 100, body: '#757575', snout: '#e0e0e0', ear: '#212121', extra: 'mask' },
+  { id: 'fox', name: 'Лиса', price: 150, body: '#ef6c00', snout: '#fff3e0', ear: '#e65100', extra: 'tail_fox' },
+  { id: 'cat', name: 'Кот', price: 200, body: '#ffb74d', snout: '#ffe0b2', ear: '#f57c00', extra: 'whiskers' },
+  { id: 'turtle', name: 'Черепаха', price: 250, body: '#66bb6a', snout: '#81c784', ear: '#2e7d32', extra: 'shell' },
+  { id: 'dragon', name: 'Дракон', price: 350, body: '#d32f2f', snout: '#ff8a65', ear: '#ffd54f', extra: 'wings' },
+  { id: 'crocodile', name: 'Крокодил', price: 400, body: '#388e3c', snout: '#4caf50', ear: '#1b5e20', extra: 'teeth' },
+  { id: 'shark', name: 'Акула', price: 500, body: '#546e7a', snout: '#cfd8dc', ear: '#37474f', extra: 'fin' },
+  { id: 'boar', name: 'Кабан', price: 600, body: '#5d4037', snout: '#d7ccc8', ear: '#3e2723', extra: 'tusks' }
+];
+
+const WEAPONS = [
+  { id: 'cannon', name: 'Ядромёт', type: 'cannon', rate: 45, speed: 12, ammo: 6, color: '#37474f' },
+  { id: 'megalaser', name: 'Мега-лазер', type: 'megalaser', rate: 60, ammo: 3, color: '#4fc3f7' },
+  { id: 'brickgun', name: 'Кирпичемёт', type: 'brick', rate: 25, ammo: 15, color: '#d84315' },
+  { id: 'cactus', name: 'Кактус', type: 'cactus', rate: 20, ammo: 999, color: '#43a047' },
+  { id: 'blackhole', name: 'Чёрная дыра', type: 'blackhole', rate: 90, speed: 6, ammo: 1, color: '#7e57c2' },
+  { id: 'crowbar', name: 'Лом', type: 'crowbar', rate: 22, ammo: 999, color: '#e53935' },
+  { id: 'duckgun', name: 'Уточка', type: 'duck', rate: 20, speed: 9, ammo: 10, color: '#fdd835' },
+  { id: 'shroomgun', name: 'Грибомёт', type: 'shroom', rate: 30, ammo: 8, color: '#ef5350' },
+  { id: 'trigun', name: 'Треугольник', type: 'triangle', rate: 55, speed: 5, ammo: 3, color: '#90a4ae' },
+  { id: 'cloudgun', name: 'Грозовая туча', type: 'cloud', rate: 80, ammo: 2, color: '#5c6bc0' },
+  { id: 'acidgun', name: 'Кислотомёт', type: 'acid', rate: 20, speed: 9, ammo: 10, color: '#76ff03' },
+  { id: 'bluerev', name: 'Синий револьвер', type: 'revolver', rate: 35, speed: 18, ammo: 6, color: '#1e88e5' },
+  { id: 'pneumo', name: 'Пневмо-автомат', type: 'burst3', rate: 25, speed: 19, ammo: 45, color: '#2e7d32' },
+  { id: 'telegun', name: 'Телепорт-пушка', type: 'teleport', rate: 40, speed: 20, ammo: 5, color: '#ec407a' },
+  { id: 'repulsor', name: 'Отталкиватель', type: 'repulsor', rate: 35, ammo: 6, color: '#ab47bc' },
+  { id: 'm16', name: 'М-16 (x3)', type: 'burst3', rate: 22, speed: 20, ammo: 30, color: '#455a64' },
+  { id: 'ak47', name: 'АК-47', type: 'bullet', rate: 11, speed: 18, ammo: 30, color: '#bf360c' },
+  { id: 'uzi', name: 'Узи', type: 'bullet', rate: 6, speed: 17, ammo: 35, color: '#212121' },
+  { id: 'pistol', name: 'Пистолет', type: 'bullet', rate: 20, speed: 16, ammo: 15, color: '#757575' },
+  { id: 'shotgun', name: 'Дробовик', type: 'shotgun', rate: 42, speed: 15, ammo: 8, color: '#6d4c41' },
+  { id: 'spas', name: 'СПАС-12', type: 'shotgun', rate: 30, speed: 17, ammo: 10, color: '#263238' },
+  { id: 'gl', name: 'Гранатомёт', type: 'explosive', rate: 48, speed: 12, ammo: 6, grav: 0.35, color: '#558b2f' },
+  { id: 'rpg', name: 'РПГ', type: 'explosive', rate: 65, speed: 16, ammo: 4, grav: 0, color: '#33691e' },
+  { id: 'laser_green', name: 'Зелёный лазер', type: 'laser', rate: 16, speed: 26, ammo: 15, color: '#00e676' },
+  { id: 'thunder', name: 'Грозовой молот', type: 'hammer', rate: 35, ammo: 10, color: '#ffea00' },
+  { id: 'sword', name: 'Меч', type: 'melee_kill', rate: 18, ammo: 999, color: '#eceff1' },
+  { id: 'lightsaber', name: 'Лазерный меч', type: 'melee_kill', rate: 15, ammo: 999, color: '#ff1744' }
+];
+
+const MAPS = [
+  { name: 'Город на закате', bg: '#d7a967', city: '#5c4028', block: '#3e2723', top: '#c62828', layout: 'city' },
+  { name: 'Лесная поляна', bg: '#81d4fa', city: '#4caf50', block: '#5d4037', top: '#43a047', layout: 'forest' },
+  { name: 'Вулкан', bg: '#3e2723', city: '#bf360c', block: '#212121', top: '#ff5722', layout: 'volcano' },
+  { name: 'Ледяной пик', bg: '#e0f7fa', city: '#80deea', block: '#4dd0e1', top: '#ffffff', layout: 'ice' },
+  { name: 'Кибер-арена', bg: '#12005e', city: '#311b92', block: '#1a237e', top: '#00e5ff', layout: 'cyber' }
+];
+
+function drawWeaponSprite(c, id, x, y, scale = 1) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  if (id === 'cannon') {
+    c.fillStyle = '#263238'; c.fillRect(-14, -6, 26, 12);
+    c.fillStyle = '#8d6e63'; c.fillRect(-10, 4, 12, 6);
+  } else if (id === 'megalaser') {
+    c.fillStyle = '#90a4ae'; c.fillRect(-14, -5, 28, 10); c.fillStyle = '#00e5ff'; c.fillRect(-6, -3, 18, 4);
+  } else if (id === 'brickgun') {
+    c.fillStyle = '#bf360c'; c.fillRect(-12, -5, 22, 10); c.fillStyle = '#ff8a65'; c.fillRect(10, -6, 6, 12);
+  } else if (id === 'cactus') {
+    c.fillStyle = '#2e7d32'; c.fillRect(-4, -12, 8, 22); c.fillRect(-10, -6, 6, 4); c.fillRect(4, -8, 6, 4);
+  } else if (id === 'blackhole') {
+    c.fillStyle = '#6a1b9a'; c.fillRect(-14, -6, 26, 12); c.fillStyle = '#ffd54f'; c.fillRect(-10, -8, 6, 16); c.fillRect(6, -7, 8, 14);
+  } else if (id === 'crowbar') {
+    c.fillStyle = '#d32f2f'; c.fillRect(-12, -2, 22, 4); c.fillStyle = '#90a4ae'; c.fillRect(8, -6, 6, 6);
+  } else if (id === 'duckgun') {
+    c.fillStyle = '#fdd835'; c.fillRect(-10, -5, 20, 10); c.fillStyle = '#ff8f00'; c.fillRect(10, -2, 6, 4);
+  } else if (id === 'shroomgun') {
+    c.fillStyle = '#8d6e63'; c.fillRect(-12, -4, 24, 8); c.fillStyle = '#e53935'; c.beginPath(); c.arc(0, -5, 8, Math.PI, 0); c.fill();
+  } else if (id === 'trigun') {
+    c.fillStyle = '#78909c'; c.fillRect(-14, -5, 24, 10); c.fillStyle = '#00e5ff'; c.beginPath(); c.moveTo(10,-7); c.lineTo(18,0); c.lineTo(10,7); c.fill();
+  } else if (id === 'cloudgun') {
+    c.fillStyle = '#5c6bc0'; c.fillRect(-14, -5, 26, 10); c.fillStyle = '#eceff1'; c.beginPath(); c.arc(0, -8, 7, 0, Math.PI*2); c.fill();
+  } else if (id === 'acidgun') {
+    c.fillStyle = '#33691e'; c.fillRect(-12, -5, 24, 10); c.fillStyle = '#76ff03'; c.fillRect(-6, -9, 12, 5);
+  } else if (id === 'bluerev') {
+    c.fillStyle = '#1e88e5'; c.fillRect(-10, -4, 22, 7); c.fillStyle = '#5d4037'; c.fillRect(-12, 2, 6, 8);
+  } else if (id === 'pneumo') {
+    c.fillStyle = '#2e7d32'; c.fillRect(-14, -5, 28, 9); c.fillStyle = '#a5d6a7'; c.fillRect(-4, -8, 12, 4);
+  } else if (id === 'telegun') {
+    c.fillStyle = '#ad1457'; c.fillRect(-12, -5, 24, 10); c.fillStyle = '#f48fb1'; c.fillRect(6, -7, 6, 14);
+  } else if (id === 'repulsor') {
+    c.fillStyle = '#7b1fa2'; c.fillRect(-12, -6, 24, 12); c.strokeStyle = '#e1bee7'; c.strokeRect(8, -8, 5, 16);
+  } else {
+    const w = WEAPONS.find(x => x.id === id) || { color: '#999' };
+    c.fillStyle = w.color; c.fillRect(-14, -4, 28, 7);
+  }
+  c.restore();
+}
+
+function renderMenu() {
+  document.getElementById('coins-val').innerText = coins;
+  const wepBox = document.getElementById('wep-showcase'); wepBox.innerHTML = '';
+  WEAPONS.slice(0, 15).forEach(w => {
+    const div = document.createElement('div'); div.className = 'slot';
+    const cv = document.createElement('canvas'); cv.width = 56; cv.height = 28;
+    drawWeaponSprite(cv.getContext('2d'), w.id, 28, 14, 1.2);
+    div.appendChild(cv);
+    const sp = document.createElement('span'); sp.innerText = w.name; div.appendChild(sp);
+    wepBox.appendChild(div);
+  });
+
+  const skinList = document.getElementById('skin-list'); skinList.innerHTML = '';
+  SKINS.forEach(s => {
+    const owned = unlockedSkins.includes(s.id);
+    const div = document.createElement('div'); div.className = 'slot' + (currentSkin === s.id ? ' active' : '');
+    div.innerHTML = `<b>${s.name}</b><br><span style="color:#ffd54f">${owned ? (currentSkin===s.id?'ВЫБРАНО':'ВЗЯТЬ') : '💰 '+s.price}</span>`;
+    div.onclick = () => {
+      if (owned) { currentSkin = s.id; localStorage.setItem('capy2_cur_skin', s.id); }
+      else if (coins >= s.price) {
+        coins -= s.price; unlockedSkins.push(s.id); currentSkin = s.id;
+        localStorage.setItem('capy2_coins', coins); localStorage.setItem('capy2_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('capy2_cur_skin', s.id);
+      }
+      renderMenu();
+    };
+    skinList.appendChild(div);
+  });
+
+  const mapList = document.getElementById('map-list'); mapList.innerHTML = '';
+  MAPS.forEach((m, i) => {
+    const div = document.createElement('div'); div.className = 'slot' + (i === currentMapIdx ? ' active' : '');
+    div.innerHTML = `<b>${m.name}</b>`;
+    div.onclick = () => { currentMapIdx = i; renderMenu(); };
+    mapList.appendChild(div);
+  });
+}
+renderMenu();
+
+function openMenu() { gameRunning = false; document.getElementById('menu').style.display = 'flex'; renderMenu(); }
+function toggleSound() { soundOn = !soundOn; document.getElementById('snd-txt').innerText = soundOn ? 'ВКЛ' : 'ВЫКЛ'; }
+
+let gameRunning = false, roundEnding = false;
+let blocks = [], bullets = [], drops = [], puddles = [], shrooms = [], triangles = [], laserBeams = [], repulsors = [], particles = [];
+let blackHole = null, stormTimer = 0, stormOwner = null, scoreP1 = 0, scoreP2 = 0, p1, p2;
+const BS = 32;
+
+function buildMap() {
+  blocks = [];
+  const cols = Math.floor(W / BS), rows = Math.floor(H / BS), floorY = rows - 3;
+  for (let c = 2; c < cols - 2; c++) {
+    if (MAPS[currentMapIdx].layout === 'volcano' && Math.abs(c - cols/2) < 3) continue;
+    blocks.push({ x: c * BS, y: floorY * BS, w: BS, h: BS, hp: 999, isBrick: false });
+  }
+  for (let c = 4; c < 10; c++) blocks.push({ x: c * BS, y: (floorY - 4) * BS, w: BS, h: BS, hp: 999, isBrick: false });
+  for (let c = cols - 10; c < cols - 4; c++) blocks.push({ x: c * BS, y: (floorY - 4) * BS, w: BS, h: BS, hp: 999, isBrick: false });
+  for (let c = Math.floor(cols/2) - 4; c < Math.floor(cols/2) + 4; c++) blocks.push({ x: c * BS, y: (floorY - 7) * BS, w: BS, h: BS, hp: 999, isBrick: false });
+}
+
+function createPlayer(x, isBot, skinId) {
+  return { x, y: 120, w: 34, h: 30, vx: 0, vy: 0, facing: isBot ? -1 : 1, onGround: false, isBot, skin: SKINS.find(s => s.id === skinId) || SKINS[0], weapon: null, ammo: 0, cd: 0, anim: 0, grabbedBy: null };
+}
+
+function spawnDrop() {
+  if (drops.length > 6) return;
+  const w = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+  drops.push({ x: 100 + Math.random() * (W - 200), y: 40, vx: 0, vy: 0, data: w, ammo: w.ammo, thrown: false, owner: null });
+}
+
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  scoreP1 = 0; scoreP2 = 0; resetRound();
+  if (!gameRunning) { gameRunning = true; loop(); }
+}
+
+function resetRound() {
+  buildMap();
+  bullets = []; drops = []; puddles = []; shrooms = []; triangles = []; laserBeams = []; repulsors = []; particles = [];
+  blackHole = null; stormTimer = 0; stormOwner = null;
+  p1 = createPlayer(120, false, currentSkin);
+  p2 = createPlayer(W - 150, true, SKINS[Math.floor(Math.random() * SKINS.length)].id);
+  for (let i = 0; i < 4; i++) spawnDrop();
+  document.getElementById('msg').innerText = ''; roundEnding = false;
+}
+
+const keys = { left: false, right: false, jump: false, fire: false };
+const bindBtn = (id, k) => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; });
+  el.addEventListener('mousedown', () => keys[k] = true);
+  el.addEventListener('mouseup', () => keys[k] = false);
+};
+bindBtn('btn-left', 'left'); bindBtn('btn-right', 'right'); bindBtn('btn-jump', 'jump'); bindBtn('btn-fire', 'fire');
+document.getElementById('btn-pick').addEventListener('touchstart', e => { e.preventDefault(); pickOrThrow(p1); });
+document.getElementById('btn-pick').addEventListener('mousedown', () => pickOrThrow(p1));
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+  if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = true;
+  if (e.code === 'KeyR' || e.code === 'KeyK') keys.fire = true;
+  if (e.code === 'KeyE' || e.code === 'KeyL') pickOrThrow(p1);
+  if (e.code === 'Escape') openMenu();
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+  if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = false;
+  if (e.code === 'KeyR' || e.code === 'KeyK') keys.fire = false;
+});
+
+function pickOrThrow(p) {
+  if (p.grabbedBy) return;
+  if (p.weapon) {
+    drops.push({ x: p.x + p.w/2, y: p.y + 10, vx: p.facing * 14, vy: -4, data: p.weapon, ammo: p.ammo, thrown: true, owner: p });
+    p.weapon = null; p.ammo = 0;
+  } else {
+    for (let i = 0; i < drops.length; i++) {
+      if (!drops[i].thrown && Math.hypot(p.x - drops[i].x, p.y - drops[i].y) < 55) {
+        p.weapon = drops[i].data; p.ammo = drops[i].ammo; drops.splice(i, 1); break;
+      }
+    }
+  }
+}
+
+function killPlayer(victim) {
+  if (roundEnding) return;
+  roundEnding = true;
+  for (let i = 0; i < 25; i++) particles.push({ x: victim.x+15, y: victim.y+15, vx: (Math.random()-0.5)*14, vy: (Math.random()-0.5)*14, color: '#ff1744', life: 30 });
+  if (victim === p2) { scoreP1++; coins += 50; localStorage.setItem('capy2_coins', coins); document.getElementById('msg').innerText = '🏆 ПОБЕДА! +50 💰'; }
+  else { scoreP2++; document.getElementById('msg').innerText = '💀 ВАС УБИЛИ!'; }
+  setTimeout(resetRound, 1800);
+}
+
+function shoot(p) {
+  if (p.cd > 0 || p.grabbedBy) return;
+  const target = p === p1 ? p2 : p1;
+  if (!p.weapon) {
+    p.cd = 20; p.anim = 10;
+    if (Math.hypot((p.x + p.facing*25) - target.x, p.y - target.y) < 45) target.vx += p.facing * 8;
+    return;
+  }
+  const w = p.weapon; p.cd = w.rate;
+  if (w.ammo !== 999) { p.ammo--; if (p.ammo <= 0) setTimeout(() => { if (p.ammo <= 0) p.weapon = null; }, 80); }
+  const sx = p.x + p.w/2 + p.facing * 20, sy = p.y + 14;
+
+  if (w.type === 'cannon') bullets.push({ x: sx, y: sy, vx: p.facing * w.speed, vy: -3, grav: 0.35, bounces: 4, type: 'cannonball', owner: p, r: 9 });
+  else if (w.type === 'megalaser') {
+    laserBeams.push({ x1: sx, y1: sy, x2: p.facing > 0 ? W : 0, y2: sy, life: 15, color: '#00e5ff' });
+    blocks = blocks.filter(b => !(Math.abs((b.y + b.h/2) - sy) < 22 && ((p.facing > 0 && b.x > sx) || (p.facing < 0 && b.x < sx))));
+    if (Math.abs((target.y + target.h/2) - sy) < 24 && ((p.facing > 0 && target.x > sx) || (p.facing < 0 && target.x < sx))) killPlayer(target);
+  } else if (w.type === 'brick') blocks.push({ x: Math.floor((sx + p.facing * 24) / BS) * BS, y: Math.floor(p.y / BS) * BS, w: BS, h: BS, hp: 3, isBrick: true });
+  else if (w.type === 'cactus') { p.anim = 12; if (Math.hypot((p.x + p.facing*30) - target.x, p.y - target.y) < 50) target.grabbedBy = p; }
+  else if (w.type === 'blackhole') blackHole = { x: sx, y: sy, vx: p.facing * w.speed, r: 16 };
+  else if (w.type === 'crowbar') {
+    p.anim = 12;
+    if (Math.hypot((p.x + p.facing*30) - target.x, p.y - target.y) < 50) {
+      target.vx += p.facing * 4.5;
+      if (target.weapon) { drops.push({ x: target.x, y: target.y, vx: p.facing * 5, vy: -3, data: target.weapon, ammo: target.ammo, thrown: false, owner: null }); target.weapon = null; }
+    }
+  } else if (w.type === 'duck' || w.type === 'acid') bullets.push({ x: sx, y: sy, vx: p.facing * w.speed, vy: -2, grav: 0.3, type: w.type === 'duck' ? 'water_drop' : 'acid_drop', owner: p });
+  else if (w.type === 'shroom') shrooms.push({ x: sx + p.facing * 15, y: p.y + 10, vy: 0 });
+  else if (w.type === 'triangle') triangles.push({ x: sx, y: sy, vx: p.facing * w.speed, life: 180 });
+  else if (w.type === 'cloud') { stormTimer = 240; stormOwner = p; }
+  else if (w.type === 'revolver') bullets.push({ x: sx, y: sy, vx: p.facing * w.speed, vy: 0, grav: 0, type: 'rev_ball', owner: p, r: 7 });
+  else if (w.type === 'burst3') {
+    for (let b = 0; b < 3; b++) setTimeout(() => { if (!roundEnding) bullets.push({ x: p.x + p.w/2 + p.facing*20, y: p.y + 14, vx: p.facing * w.speed, vy: (Math.random()-0.5)*1.2, grav: 0, type: 'kill_bullet', owner: p, r: 4, color: w.color }); }, b * 75);
+  } else if (w.type === 'teleport') bullets.push({ x: sx, y: sy, vx: p.facing * w.speed, vy: 0, grav: 0, type: 'tele_bullet', owner: p, r: 6 });
+  else if (w.type === 'repulsor') repulsors.push({ x: sx + p.facing * 15, y: sy, r: 45, life: 60, owner: p });
+  else if (w.type === 'hammer') {
+    laserBeams.push({ x1: sx, y1: sy, x2: target.x + 15, y2: target.y + 15, life: 12, color: '#ffea00' });
+    puddles.forEach(pd => { if (pd.type === 'water') pd.electrified = 180; });
+    killPlayer(target);
+  } else if (w.type === 'melee_kill') { p.anim = 12; if (Math.hypot((p.x + p.facing*32) - target.x, p.y - target.y) < 52) killPlayer(target); }
+  else if (w.type === 'shotgun') {
+    for (let i = 0; i < 5; i++) { const ang = (Math.random() - 0.5) * 0.35; bullets.push({ x: sx, y: sy, vx: Math.cos(ang)*w.speed*p.facing, vy: Math.sin(ang)*w.speed, grav: 0, type: 'kill_bullet', owner: p, r: 4, color: '#ffeb3b' }); }
+  } else bullets.push({ x: sx, y: sy, vx: p.facing * w.speed, vy: 0, grav: w.grav || 0, type: w.type === 'explosive' ? 'explosive' : 'kill_bullet', owner: p, r: 5, color: w.color });
+}
+
+function checkBlockCol(obj, isX) {
+  for (let b of blocks) {
+    if (obj.x < b.x + b.w && obj.x + obj.w > b.x && obj.y < b.y + b.h && obj.y + obj.h > b.y) {
+      if (isX) { if (obj.vx > 0) obj.x = b.x - obj.w; else if (obj.vx < 0) obj.x = b.x + b.w; obj.vx = 0; }
+      else { if (obj.vy > 0) { obj.y = b.y - obj.h; obj.onGround = true; } else if (obj.vy < 0) obj.y = b.y + b.h; obj.vy = 0; }
+    }
+  }
+}
+
+function updatePlayer(p, inp) {
+  if (p.cd > 0) p.cd--; if (p.anim > 0) p.anim--;
+  if (p.grabbedBy) { p.x = p.grabbedBy.x + p.grabbedBy.facing * 26; p.y = p.grabbedBy.y - 4; if (p.y > H || p.x < -30 || p.x > W + 30) killPlayer(p); return; }
+  if (inp.left) { p.vx = -4.5; p.facing = -1; } else if (inp.right) { p.vx = 4.5; p.facing = 1; } else p.vx *= 0.8;
+  if (inp.jump && p.onGround) { p.vy = -11.5; p.onGround = false; }
+  if (inp.fire) shoot(p);
+  p.vy += 0.55; p.x += p.vx; checkBlockCol(p, true); p.y += p.vy; p.onGround = false; checkBlockCol(p, false);
+  for (let sh of shrooms) if (Math.abs((p.x + p.w/2) - sh.x) < 24 && Math.abs((p.y + p.h) - sh.y) < 16 && p.vy >= 0) { p.vy = -17.5; p.onGround = false; }
+  for (let pd of puddles) if (Math.abs((p.x + p.w/2) - pd.x) < pd.w/2 && Math.abs((p.y + p.h) - pd.y) < 14) {
+    if (pd.type === 'acid') killPlayer(p);
+    if (pd.type === 'water' && pd.electrified > 0 && p !== pd.owner) killPlayer(p);
+  }
+  if (p.y > H) killPlayer(p);
+}
+
+function updateBot() {
+  const inp = { left: false, right: false, jump: false, fire: false };
+  if (!p2.weapon && drops.length > 0) {
+    const d = drops.at(0);
+    if (d.x < p2.x - 10) inp.left = true; else if (d.x > p2.x + 10) inp.right = true;
+    if (d.y < p2.y - 20 && Math.random() < 0.05) inp.jump = true;
+    if (Math.hypot(p2.x - d.x, p2.y - d.y) < 50) pickOrThrow(p2);
+  } else {
+    const dx = p1.x - p2.x; p2.facing = dx > 0 ? 1 : -1;
+    if (Math.abs(dx) > 190) { if (dx > 0) inp.right = true; else inp.left = true; }
+    if ((p1.y < p2.y - 40 || Math.abs(p2.vx) < 0.4) && Math.random() < 0.04) inp.jump = true;
+    if (Math.abs(p1.y - p2.y) < 85) inp.fire = true;
+  }
+  updatePlayer(p2, inp);
+}
+
+function loop() {
+  if (!gameRunning) return;
+  requestAnimationFrame(loop);
+  if (Math.random() < 0.01) spawnDrop();
+  updatePlayer(p1, keys); updateBot();
+
+  if (blackHole) {
+    blackHole.x += blackHole.vx; blackHole.vx *= 0.96; blackHole.r += 0.45;
+    blocks = blocks.filter(b => Math.hypot((b.x+16)-blackHole.x, (b.y+16)-blackHole.y) > blackHole.r);
+    drops = drops.filter(d => Math.hypot(d.x-blackHole.x, d.y-blackHole.y) > blackHole.r);
+    for (let p of new Array(p1, p2)) {
+      const dx = blackHole.x - (p.x+15), dy = blackHole.y - (p.y+15), dist = Math.hypot(dx, dy);
+      if (dist < blackHole.r + 260) { p.vx += (dx/dist)*1.1; p.vy += (dy/dist)*1.1; }
+      if (dist < blackHole.r * 0.75) killPlayer(p);
+    }
+    if (blackHole.r > Math.max(W, H) * 0.6) killPlayer(p2);
+  }
+
+  if (stormTimer > 0) {
+    stormTimer--;
+    if (Math.random() < 0.3) particles.push({ x: Math.random()*W, y: 0, vx: -1, vy: 12, color: '#4fc3f7', life: 50 });
+    if (stormTimer % 45 === 0) {
+      const lx = Math.random() * W;
+      laserBeams.push({ x1: lx, y1: 0, x2: lx, y2: H, life: 10, color: '#ffea00' });
+      blocks = blocks.filter(b => Math.abs((b.x+16) - lx) > 25);
+      puddles.forEach(pd => { if (pd.type === 'water' && Math.abs(pd.x - lx) < 50) pd.electrified = 180; });
+      const victim = stormOwner === p1 ? p2 : p1;
+      if (Math.abs((victim.x+15) - lx) < 35) killPlayer(victim);
+    }
+  }
+
+  for (let i = triangles.length - 1; i >= 0; i--) {
+    let t = triangles.at(i); t.x += t.vx; t.life--;
+    if (t.life <= 0 || t.x < 0 || t.x > W) triangles.splice(i, 1);
+  }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    let b = bullets.at(i); b.vy += (b.grav || 0); b.x += b.vx; b.y += b.vy; let remove = false;
+    for (let bi = blocks.length - 1; bi >= 0; bi--) {
+      let bl = blocks.at(bi);
+      if (b.x > bl.x && b.x < bl.x + bl.w && b.y > bl.y && b.y < bl.y + bl.h) {
+        if (b.type === 'cannonball' && b.bounces > 0) { b.bounces--; b.vy = -Math.abs(b.vy) * 0.75; b.y = bl.y - 10; }
+        else if (b.type === 'water_drop' || b.type === 'acid_drop') { puddles.push({ x: b.x, y: bl.y, w: 64, type: b.type === 'water_drop' ? 'water' : 'acid', electrified: 0, owner: b.owner }); remove = true; }
+        else if (b.type === 'rev_ball') { blocks.splice(bi, 1); remove = true; }
+        else { if (bl.isBrick) { bl.hp--; if (bl.hp <= 0) blocks.splice(bi, 1); } remove = true; }
+        break;
+      }
+    }
+    const target = b.owner === p1 ? p2 : p1;
+    if (!remove && b.x > target.x && b.x < target.x + target.w && b.y > target.y && b.y < target.y + target.h) {
+      if (b.type === 'cannonball') { target.vx += (b.vx > 0 ? 18 : -18); target.vy = -8; remove = true; }
+      else if (b.type === 'tele_bullet') { const sb = blocks.at(Math.floor(Math.random() * blocks.length)); if (sb) { target.x = sb.x; target.y = sb.y - 40; } remove = true; }
+      else if (b.type === 'water_drop' || b.type === 'acid_drop') { if (b.type === 'acid_drop') killPlayer(target); remove = true; }
+      else { killPlayer(target); remove = true; }
+    }
+    if (remove || b.x < 0 || b.x > W || b.y > H) {
+      if (b.type === 'explosive') {
+        blocks = blocks.filter(bl => Math.hypot((bl.x+16)-b.x, (bl.y+16)-b.y) > 65);
+        for (let pl of new Array(p1, p2)) { if (Math.hypot((pl.x+15)-b.x, (pl.y+15)-b.y) < 70) killPlayer(pl); }
+      }
+      bullets.splice(i, 1);
+    }
+  }
+
+  for (let i = repulsors.length - 1; i >= 0; i--) {
+    let rp = repulsors.at(i); rp.life--;
+    for (let pl of new Array(p1, p2)) { if (pl !== rp.owner && Math.hypot((pl.x+15)-rp.x, (pl.y+15)-rp.y) < rp.r + 20) { pl.vx = (pl.x > rp.x ? 16 : -16); pl.vy = -7; } }
+    drops.forEach(d => { if (Math.hypot(d.x-rp.x, d.y-rp.y) < rp.r + 20) { d.vx = (d.x > rp.x ? 14 : -14); d.vy = -6; } });
+    if (rp.life <= 0) repulsors.splice(i, 1);
+  }
+
+  for (let i = drops.length - 1; i >= 0; i--) {
+    let d = drops.at(i); d.vy += 0.4; d.x += d.vx; d.y += d.vy;
+    for (let bl of blocks) if (d.x > bl.x && d.x < bl.x + bl.w && d.y + 8 > bl.y && d.y < bl.y + bl.h) { d.y = bl.y - 8; d.vy = 0; d.vx *= 0.7; d.thrown = false; }
+    if (d.y > H) drops.splice(i, 1);
+  }
+  draw();
+}
+
+function drawCharacter(p) {
+  ctx.save(); ctx.translate(p.x + p.w/2, p.y + p.h/2); ctx.scale(p.facing, 1);
+  const s = p.skin;
+  if (s.extra === 'shell') { ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(-4, -2, 16, Math.PI, 0); ctx.fill(); }
+  if (s.extra === 'wings') { ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.moveTo(-6,-6); ctx.lineTo(-22,-18); ctx.lineTo(-12,2); ctx.fill(); }
+  if (s.extra === 'fin') { ctx.fillStyle = '#37474f'; ctx.beginPath(); ctx.moveTo(-4,-10); ctx.lineTo(-10,-22); ctx.lineTo(4,-10); ctx.fill(); }
+  ctx.fillStyle = s.body; ctx.beginPath(); ctx.roundRect(-17, -11, 34, 23, 8); ctx.fill(); ctx.beginPath(); ctx.roundRect(2, -18, 18, 16, 6); ctx.fill();
+  ctx.fillStyle = s.snout; ctx.fillRect(10, -12, 10, 9); ctx.fillStyle = s.ear; ctx.fillRect(2, -21, 5, 5);
+  if (s.extra === 'mask') { ctx.fillStyle = '#212121'; ctx.fillRect(8, -15, 10, 5); }
+  ctx.fillStyle = '#000'; ctx.fillRect(11, -14, 3, 3);
+  if (s.extra === 'tusks') { ctx.fillStyle = '#fff'; ctx.fillRect(16, -6, 5, 3); }
+  ctx.fillStyle = s.ear; ctx.fillRect(-12, 10, 6, 5); ctx.fillRect(6, 10, 6, 5);
+  if (p.weapon) { ctx.save(); if (p.anim > 0) ctx.rotate(0.7); drawWeaponSprite(ctx, p.weapon.id, 18, 0, 1); ctx.restore(); }
+  ctx.restore();
+}
+
+function draw() {
+  const m = MAPS.at(currentMapIdx);
+  ctx.fillStyle = m.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = m.city;
+  for (let x = 20; x < W; x += 110) { const bh = 120 + (x * 37) % 180; ctx.fillRect(x, H - bh, 85, bh); }
+  for (let b of blocks) {
+    ctx.fillStyle = b.isBrick ? '#d84315' : m.block; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = b.isBrick ? '#ff8a65' : m.top; ctx.fillRect(b.x, b.y, b.w, 6);
+    if (b.isBrick && b.hp < 3) {
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x+6, b.y+6); ctx.lineTo(b.x+20, b.y+22);
+      if (b.hp === 1) { ctx.moveTo(b.x+24, b.y+8); ctx.lineTo(b.x+10, b.y+26); } ctx.stroke();
+    }
+  }
+  for (let pd of puddles) { if (pd.electrified > 0) pd.electrified--; ctx.fillStyle = pd.type === 'acid' ? '#76ff03' : (pd.electrified > 0 ? '#ffea00' : '#00b0ff'); ctx.fillRect(pd.x - pd.w/2, pd.y - 6, pd.w, 6); }
+  for (let sh of shrooms) { ctx.fillStyle = '#fff9c4'; ctx.fillRect(sh.x - 4, sh.y - 10, 8, 10); ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(sh.x, sh.y - 10, 14, Math.PI, 0); ctx.fill(); }
+  for (let d of drops) drawWeaponSprite(ctx, d.data.id, d.x, d.y, 1);
+  drawCharacter(p1); drawCharacter(p2);
+
+  const colors = new Array('#ff1744', '#00e676', '#00b0ff', '#ffea00', '#d500f9');
+  for (let t of triangles) {
+    ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.moveTo(t.x, t.y-10); ctx.lineTo(t.x+14, t.y); ctx.lineTo(t.x, t.y+10); ctx.fill();
+    for (let l = 0; l < 4; l++) {
+      let lx = t.x, ly = t.y; ctx.strokeStyle = colors.at((l + Math.floor(t.life/4)) % colors.length); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, ly);
+      for (let step = 0; step < 5; step++) {
+        lx += (Math.random() - 0.5) * 45; ly += (Math.random() - 0.5) * 45;
+        if (blocks.some(b => lx > b.x && lx < b.x+b.w && ly > b.y && ly < b.y+b.h)) break;
+        ctx.lineTo(lx, ly);
+        for (let pl of new Array(p1, p2)) { if (Math.hypot((pl.x+15)-lx, (pl.y+15)-ly) < 18) killPlayer(pl); }
+      }
+      ctx.stroke();
+    }
+  }
+  for (let b of bullets) { ctx.fillStyle = b.type === 'cannonball' ? '#111' : (b.type === 'rev_ball' ? '#2979ff' : (b.type === 'tele_bullet' ? '#f50057' : (b.color || '#fff'))); ctx.beginPath(); ctx.arc(b.x, b.y, b.r || 5, 0, Math.PI*2); ctx.fill(); }
+  if (blackHole) { ctx.fillStyle = '#000'; ctx.strokeStyle = '#aa00ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(blackHole.x, blackHole.y, blackHole.r, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  for (let rp of repulsors) { ctx.strokeStyle = '#e040fb'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI*2); ctx.stroke(); }
+  for (let i = laserBeams.length - 1; i >= 0; i--) { let lb = laserBeams.at(i); ctx.strokeStyle = lb.color; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke(); lb.life--; if (lb.life <= 0) laserBeams.splice(i, 1); }
+  for (let i = particles.length - 1; i >= 0; i--) { let pt = particles.at(i); pt.x += pt.vx; pt.y += pt.vy; pt.life--; ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, 4, 4); if (pt.life <= 0) particles.splice(i, 1); }
+  document.getElementById('p1-wep').innerText = p1.weapon ? `${p1.weapon.name} (${p1.ammo===999?'∞':p1.ammo})` : 'ЛАПЫ';
+  document.getElementById('p2-wep').innerText = p2.weapon ? p2.weapon.name : 'ЛАПЫ';
+  document.getElementById('score-box').innerText = `${scoreP1} : ${scoreP2}`;
+}
+</script>
+</body>
+</html>
