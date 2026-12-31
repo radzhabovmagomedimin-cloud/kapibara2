@@ -3,35 +3,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Капибары с пушками 2 — HD</title>
+<title>Капибары с пушками 2 — На двоих</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   body { background: #11161d; color: #fff; font-family: 'Courier New', Courier, monospace; overflow: hidden; touch-action: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  #game { display: block; width: 100vw; height: 100vh; }
 
   #ui-layer { position: absolute; inset: 0; pointer-events: none; }
   .top-bar { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 14px; }
   .pixel-box { background: rgba(45, 58, 70, 0.85); border: 3px solid #101619; box-shadow: inset 2px 2px 0 #607d8b; padding: 5px 10px; font-weight: bold; font-size: 13px; text-shadow: 1px 1px 0 #000; pointer-events: auto; cursor: pointer; }
   
-  .controls { position: absolute; bottom: 10px; width: 100%; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: auto; }
-  .dpad, .actions { display: flex; gap: 10px; align-items: flex-end; }
-  .btn { width: 56px; height: 56px; border-radius: 12px; background: rgba(255, 255, 255, 0.16); border: 2px solid rgba(255, 255, 255, 0.35); color: #fff; font-size: 20px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
-  .btn:active { background: rgba(255, 255, 255, 0.4); }
-  .btn-fire { width: 68px; height: 68px; background: rgba(229, 57, 53, 0.35); border-color: rgba(255, 82, 82, 0.6); }
-  .btn-pick { font-size: 11px; text-align: center; background: rgba(255, 179, 0, 0.3); border-color: rgba(255, 213, 79, 0.6); }
+  .controls-p1 { position: absolute; bottom: 10px; left: 12px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  .controls-p2 { position: absolute; bottom: 10px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+  .row { display: flex; gap: 8px; align-items: center; }
 
-  #menu { position: absolute; inset: 0; background: rgba(16, 22, 28, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; pointer-events: auto; z-index: 10; padding: 12px; overflow-y: auto; }
-  .menu-header { display: flex; gap: 12px; margin-bottom: 10px; align-items: center; }
+  .btn { width: 52px; height: 52px; border-radius: 12px; background: rgba(255, 255, 255, 0.22); border: 2px solid rgba(255, 255, 255, 0.45); color: #fff; font-size: 19px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  .btn:active { background: rgba(255, 255, 255, 0.55); }
+  .btn-fire { background: rgba(229, 57, 53, 0.45); border-color: rgba(255, 82, 82, 0.75); }
+  .btn-pick { background: rgba(255, 179, 0, 0.4); border-color: rgba(255, 213, 79, 0.75); }
+
+  #menu { position: absolute; inset: 0; background: rgba(16, 22, 28, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; pointer-events: auto; z-index: 10; padding: 12px; overflow-y: auto; }
+  .menu-header { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .tab-btn { background: #37474f; border: 3px solid #0d1215; padding: 6px 12px; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; }
+  .tab-btn.active { border-color: #ffca28; background: #546e7a; color: #ffca28; }
+
   .panel { background: #263238; border: 4px solid #0d1215; box-shadow: inset 3px 3px 0 #455a64; padding: 10px; width: 100%; max-width: 680px; margin-bottom: 10px; }
-  .panel-title { font-size: 17px; font-weight: bold; text-align: center; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; margin-bottom: 8px; color: #eceff1; }
+  .panel-title { font-size: 16px; font-weight: bold; text-align: center; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; margin-bottom: 8px; color: #eceff1; }
   
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 7px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 7px; }
   .slot { background: #1c2529; border: 2px solid #0d1215; padding: 6px; text-align: center; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 76px; }
   .slot.active { border-color: #ffca28; background: #37474f; }
-  .slot canvas { margin-bottom: 4px; }
+  .slot canvas { width: 60px; height: 36px; margin-bottom: 4px; }
+  #skin-list .slot canvas { width: 56px; height: 56px; }
 
   .play-btn { background: #43a047; border: 4px solid #1b5e20; box-shadow: inset 3px 3px 0 #81c784; color: #fff; padding: 10px 44px; font-size: 20px; font-weight: bold; text-shadow: 2px 2px 0 #000; cursor: pointer; margin: 4px 0 24px; }
-  #msg { position: absolute; top: 25%; width: 100%; text-align: center; font-size: 32px; font-weight: bold; text-shadow: 3px 3px 0 #000; pointer-events: none; }
+  #msg { position: absolute; top: 24%; width: 100%; text-align: center; font-size: 30px; font-weight: bold; text-shadow: 3px 3px 0 #000; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -40,23 +46,36 @@
 
 <div id="ui-layer">
   <div class="top-bar">
-    <div class="pixel-box">ИГРОК: <span id="p1-wep">РУКИ</span></div>
+    <div class="pixel-box" style="border-color:#4fc3f7;">ИГРОК 1: <span id="p1-wep">РУКИ</span></div>
     <div style="display:flex; gap:8px;">
       <div class="pixel-box" id="score-box">0 : 0</div>
       <div class="pixel-box" onclick="openMenu()">МЕНЮ</div>
     </div>
-    <div class="pixel-box">БОТ: <span id="p2-wep">РУКИ</span></div>
+    <div class="pixel-box" style="border-color:#ff8a65;">ИГРОК 2: <span id="p2-wep">РУКИ</span></div>
   </div>
   <div id="msg"></div>
-  <div class="controls">
-    <div class="dpad">
-      <div class="btn" id="btn-left">◀</div>
-      <div class="btn" id="btn-right">▶</div>
+
+  <div class="controls-p1">
+    <div class="row">
+      <div class="btn" id="p1-jump">▲</div>
+      <div class="btn btn-fire" id="p1-fire">🔥</div>
+      <div class="btn btn-pick" id="p1-pick">E</div>
     </div>
-    <div class="actions">
-      <div class="btn btn-pick" id="btn-pick">ВЗЯТЬ/<br>БРОСИТЬ</div>
-      <div class="btn" id="btn-jump">▲</div>
-      <div class="btn btn-fire" id="btn-fire">🔥</div>
+    <div class="row">
+      <div class="btn" id="p1-left">◀</div>
+      <div class="btn" id="p1-right">▶</div>
+    </div>
+  </div>
+
+  <div class="controls-p2">
+    <div class="row">
+      <div class="btn btn-pick" id="p2-pick">E</div>
+      <div class="btn btn-fire" id="p2-fire">🔥</div>
+      <div class="btn" id="p2-jump">▲</div>
+    </div>
+    <div class="row">
+      <div class="btn" id="p2-left">◀</div>
+      <div class="btn" id="p2-right">▶</div>
     </div>
   </div>
 </div>
@@ -64,13 +83,14 @@
 <div id="menu">
   <div class="menu-header">
     <div class="pixel-box" style="color:#ffd54f;">💰 МОНЕТЫ: <span id="coins-val">0</span></div>
+    <div class="tab-btn active" id="tab-p1" onclick="setSkinTab(1)">СКИН ИГРОКА 1</div>
+    <div class="tab-btn" id="tab-p2" onclick="setSkinTab(2)">СКИН ИГРОКА 2</div>
   </div>
-  <div class="panel"><div class="panel-title">ВЫБОР ПЕРСОНАЖА (СКИНЫ)</div><div class="grid" id="skin-list"></div></div>
+  <div class="panel"><div class="panel-title" id="skin-panel-title">ВЫБОР ПЕРСОНАЖА ДЛЯ ИГРОКА 1</div><div class="grid" id="skin-list"></div></div>
   <div class="panel"><div class="panel-title">ВЫБОР КАРТЫ</div><div class="grid" id="map-list"></div></div>
   <div class="panel"><div class="panel-title">ВСЕ ОРУЖИЯ В ИГРЕ</div><div class="grid" id="wep-showcase"></div></div>
-  <button class="play-btn" onclick="startGame()">В БОЙ!</button>
+  <button class="play-btn" onclick="startGame()">В БОЙ (2 ИГРОКА)!</button>
 </div>
-
 <script>
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -86,14 +106,16 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-let coins = parseInt(localStorage.getItem('capy4_coins')) || 300;
-let unlockedSkins = JSON.parse(localStorage.getItem('capy4_skins')) || new Array('capybara');
-let currentSkin = localStorage.getItem('capy4_cur_skin') || 'capybara';
+let coins = parseInt(localStorage.getItem('capy2p_coins')) || 300;
+let unlockedSkins = JSON.parse(localStorage.getItem('capy2p_skins')) || new Array('capybara');
+let skinP1 = localStorage.getItem('capy2p_s1') || 'capybara';
+let skinP2 = localStorage.getItem('capy2p_s2') || 'raccoon';
+let activeSkinTab = 1;
 let currentMapIdx = 0;
 
 const SKINS = new Array(
   { id: 'capybara', name: 'Капибара', price: 0, body: '#8d5524', belly: '#a1662f', snout: '#5d4037', eye: '#000' },
-  { id: 'raccoon', name: 'Енот', price: 100, body: '#757575', belly: '#bdbdbd', snout: '#eeeeee', eye: '#fff' },
+  { id: 'raccoon', name: 'Енот', price: 0, body: '#757575', belly: '#bdbdbd', snout: '#eeeeee', eye: '#fff' },
   { id: 'fox', name: 'Лиса', price: 150, body: '#ef6c00', belly: '#fff3e0', snout: '#ffffff', eye: '#000' },
   { id: 'cat', name: 'Кот', price: 200, body: '#ffb74d', belly: '#ffe0b2', snout: '#fff8e1', eye: '#2e7d32' },
   { id: 'turtle', name: 'Черепаха', price: 250, body: '#66bb6a', belly: '#fff59d', snout: '#81c784', eye: '#000' },
@@ -167,75 +189,43 @@ function drawWeaponSprite(c, id, x, y, scale = 1) {
     c.fillStyle = '#263238'; c.beginPath(); c.moveTo(-16,-8); c.lineTo(16,-11); c.lineTo(16,11); c.lineTo(-16,8); c.fill();
     c.fillStyle = '#8d6e63'; c.beginPath(); c.arc(-6, 8, 7, 0, Math.PI*2); c.fill();
   } else if (id === 'megalaser') {
-    c.fillStyle = '#78909c'; c.fillRect(-18, -6, 36, 12);
-    c.fillStyle = '#00e5ff'; c.fillRect(-10, -3, 24, 6);
-    c.fillStyle = '#e0f7fa'; c.fillRect(14, -8, 5, 16);
+    c.fillStyle = '#78909c'; c.fillRect(-18, -6, 36, 12); c.fillStyle = '#00e5ff'; c.fillRect(-10, -3, 24, 6); c.fillStyle = '#e0f7fa'; c.fillRect(14, -8, 5, 16);
   } else if (id === 'brickgun') {
-    c.fillStyle = '#bf360c'; c.fillRect(-14, -6, 26, 12);
-    c.fillStyle = '#ff8a65'; c.fillRect(10, -8, 10, 16);
-    c.strokeStyle = '#3e2723'; c.strokeRect(10, -8, 10, 16);
+    c.fillStyle = '#bf360c'; c.fillRect(-14, -6, 26, 12); c.fillStyle = '#ff8a65'; c.fillRect(10, -8, 10, 16); c.strokeStyle = '#3e2723'; c.strokeRect(10, -8, 10, 16);
   } else if (id === 'cactus') {
-    c.fillStyle = '#2e7d32'; c.beginPath(); c.roundRect(-5, -18, 10, 32, 5); c.fill();
-    c.beginPath(); c.roundRect(-13, -10, 8, 5, 2); c.fill();
-    c.beginPath(); c.roundRect(5, -13, 8, 5, 2); c.fill();
-    c.fillStyle = '#fff'; c.fillRect(-2, -14, 2, 2); c.fillRect(2, -6, 2, 2);
+    c.fillStyle = '#2e7d32'; c.beginPath(); c.roundRect(-5, -18, 10, 32, 5); c.fill(); c.beginPath(); c.roundRect(-13, -10, 8, 5, 2); c.fill(); c.beginPath(); c.roundRect(5, -13, 8, 5, 2); c.fill();
   } else if (id === 'blackhole') {
-    c.fillStyle = '#4a148c'; c.fillRect(-16, -7, 30, 14);
-    c.fillStyle = '#ffd54f'; c.fillRect(-12, -9, 6, 18); c.fillRect(8, -8, 6, 16);
-    c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, 5, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#4a148c'; c.fillRect(-16, -7, 30, 14); c.fillStyle = '#ffd54f'; c.fillRect(-12, -9, 6, 18); c.fillRect(8, -8, 6, 16); c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, 5, 0, Math.PI*2); c.fill();
   } else if (id === 'crowbar') {
-    c.fillStyle = '#d32f2f'; c.fillRect(-14, -3, 26, 5);
-    c.fillStyle = '#90a4ae'; c.beginPath(); c.moveTo(10,-3); c.lineTo(18,-9); c.lineTo(15,-1); c.fill();
+    c.fillStyle = '#d32f2f'; c.fillRect(-14, -3, 26, 5); c.fillStyle = '#90a4ae'; c.beginPath(); c.moveTo(10,-3); c.lineTo(18,-9); c.lineTo(15,-1); c.fill();
   } else if (id === 'duckgun') {
-    c.fillStyle = '#fdd835'; c.beginPath(); c.arc(-2, 0, 10, 0, Math.PI*2); c.fill();
-    c.beginPath(); c.arc(8, -6, 6, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#ff6f00'; c.fillRect(13, -7, 6, 4);
-    c.fillStyle = '#000'; c.fillRect(9, -8, 2, 2);
+    c.fillStyle = '#fdd835'; c.beginPath(); c.arc(-2, 0, 10, 0, Math.PI*2); c.fill(); c.beginPath(); c.arc(8, -6, 6, 0, Math.PI*2); c.fill(); c.fillStyle = '#ff6f00'; c.fillRect(13, -7, 6, 4);
   } else if (id === 'shroomgun') {
-    c.fillStyle = '#6d4c41'; c.fillRect(-14, -4, 28, 8);
-    c.fillStyle = '#e53935'; c.beginPath(); c.arc(0, -4, 11, Math.PI, 0); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(-4, -8, 2, 0, Math.PI*2); c.arc(4, -7, 2, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#6d4c41'; c.fillRect(-14, -4, 28, 8); c.fillStyle = '#e53935'; c.beginPath(); c.arc(0, -4, 11, Math.PI, 0); c.fill();
   } else if (id === 'trigun') {
-    c.fillStyle = '#546e7a'; c.fillRect(-16, -6, 26, 12);
-    c.fillStyle = '#00e5ff'; c.beginPath(); c.moveTo(10,-10); c.lineTo(22,0); c.lineTo(10,10); c.fill();
+    c.fillStyle = '#546e7a'; c.fillRect(-16, -6, 26, 12); c.fillStyle = '#00e5ff'; c.beginPath(); c.moveTo(10,-10); c.lineTo(22,0); c.lineTo(10,10); c.fill();
   } else if (id === 'cloudgun') {
-    c.fillStyle = '#3949ab'; c.fillRect(-16, -5, 32, 10);
-    c.fillStyle = '#eceff1'; c.beginPath(); c.arc(-4,-8,7,0,Math.PI*2); c.arc(4,-9,8,0,Math.PI*2); c.arc(10,-7,6,0,Math.PI*2); c.fill();
+    c.fillStyle = '#3949ab'; c.fillRect(-16, -5, 32, 10); c.fillStyle = '#eceff1'; c.beginPath(); c.arc(-4,-8,7,0,Math.PI*2); c.arc(4,-9,8,0,Math.PI*2); c.arc(10,-7,6,0,Math.PI*2); c.fill();
   } else if (id === 'acidgun') {
-    c.fillStyle = '#33691e'; c.fillRect(-14, -5, 28, 10);
-    c.fillStyle = '#76ff03'; c.beginPath(); c.roundRect(-8, -11, 16, 7, 3); c.fill();
+    c.fillStyle = '#33691e'; c.fillRect(-14, -5, 28, 10); c.fillStyle = '#76ff03'; c.beginPath(); c.roundRect(-8, -11, 16, 7, 3); c.fill();
   } else if (id === 'bluerev') {
-    c.fillStyle = '#1976d2'; c.fillRect(-8, -5, 24, 6);
-    c.fillStyle = '#0d47a1'; c.fillRect(-6, -3, 8, 7);
-    c.fillStyle = '#5d4037'; c.fillRect(-12, 1, 7, 10);
+    c.fillStyle = '#1976d2'; c.fillRect(-8, -5, 24, 6); c.fillStyle = '#0d47a1'; c.fillRect(-6, -3, 8, 7); c.fillStyle = '#5d4037'; c.fillRect(-12, 1, 7, 10);
   } else if (id === 'pneumo') {
-    c.fillStyle = '#2e7d32'; c.fillRect(-16, -5, 32, 9);
-    c.fillStyle = '#81c784'; c.fillRect(-6, -9, 16, 4);
+    c.fillStyle = '#2e7d32'; c.fillRect(-16, -5, 32, 9); c.fillStyle = '#81c784'; c.fillRect(-6, -9, 16, 4);
   } else if (id === 'telegun') {
-    c.fillStyle = '#c2185b'; c.fillRect(-14, -5, 28, 10);
-    c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(14, 0, 6, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#c2185b'; c.fillRect(-14, -5, 28, 10); c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(14, 0, 6, 0, Math.PI*2); c.fill();
   } else if (id === 'repulsor') {
-    c.fillStyle = '#37474f'; c.fillRect(-16, -4, 10, 10);
-    c.fillStyle = '#6a1b9a'; c.beginPath(); c.roundRect(-10, -7, 24, 14, 4); c.fill();
-    c.fillStyle = '#ab47bc'; c.fillRect(-6, -9, 14, 3); c.fillRect(-6, 6, 14, 3);
-    c.fillStyle = '#ea80fc'; c.beginPath(); c.arc(2, 0, 4, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#cfd8dc'; c.fillRect(14, -6, 4, 12);
-    c.strokeStyle = 'rgba(234, 128, 252, 0.7)'; c.lineWidth = 1.5; c.beginPath(); c.arc(17, 0, 7, -1, 1); c.stroke();
+    c.fillStyle = '#37474f'; c.fillRect(-16, -4, 10, 10); c.fillStyle = '#6a1b9a'; c.beginPath(); c.roundRect(-10, -7, 24, 14, 4); c.fill(); c.fillStyle = '#ea80fc'; c.beginPath(); c.arc(2, 0, 4, 0, Math.PI*2); c.fill(); c.fillStyle = '#cfd8dc'; c.fillRect(14, -6, 4, 12);
   } else if (id === 'ak47' || id === 'm16') {
-    c.fillStyle = id === 'ak47' ? '#5d4037' : '#263238'; c.fillRect(-18, -4, 36, 7);
-    c.fillStyle = '#212121'; c.fillRect(0, 3, 6, 10);
+    c.fillStyle = id === 'ak47' ? '#5d4037' : '#263238'; c.fillRect(-18, -4, 36, 7); c.fillStyle = '#212121'; c.fillRect(0, 3, 6, 10);
   } else if (id === 'shotgun' || id === 'spas') {
-    c.fillStyle = id === 'shotgun' ? '#6d4c41' : '#212121'; c.fillRect(-18, -4, 36, 7);
-    c.fillStyle = '#9e9e9e'; c.fillRect(2, 3, 12, 4);
+    c.fillStyle = id === 'shotgun' ? '#6d4c41' : '#212121'; c.fillRect(-18, -4, 36, 7); c.fillStyle = '#9e9e9e'; c.fillRect(2, 3, 12, 4);
   } else if (id === 'rpg' || id === 'gl') {
-    c.fillStyle = '#33691e'; c.fillRect(-18, -6, 36, 12);
-    c.fillStyle = '#ff6f00'; c.beginPath(); c.moveTo(18,-7); c.lineTo(25,0); c.lineTo(18,7); c.fill();
+    c.fillStyle = '#33691e'; c.fillRect(-18, -6, 36, 12); c.fillStyle = '#ff6f00'; c.beginPath(); c.moveTo(18,-7); c.lineTo(25,0); c.lineTo(18,7); c.fill();
   } else if (id === 'sword' || id === 'lightsaber') {
-    c.fillStyle = '#424242'; c.fillRect(-14, -3, 10, 6);
-    c.fillStyle = id === 'sword' ? '#eceff1' : '#ff1744'; c.fillRect(-4, -2, 26, 4);
+    c.fillStyle = '#424242'; c.fillRect(-14, -3, 10, 6); c.fillStyle = id === 'sword' ? '#eceff1' : '#ff1744'; c.fillRect(-4, -2, 26, 4);
   } else if (id === 'thunder') {
-    c.fillStyle = '#6d4c41'; c.fillRect(-14, -2, 24, 4);
-    c.fillStyle = '#90a4ae'; c.fillRect(6, -10, 10, 20);
+    c.fillStyle = '#6d4c41'; c.fillRect(-14, -2, 24, 4); c.fillStyle = '#90a4ae'; c.fillRect(6, -10, 10, 20);
   } else {
     c.fillStyle = '#546e7a'; c.fillRect(-14, -4, 28, 7);
   }
@@ -245,77 +235,60 @@ function drawWeaponSprite(c, id, x, y, scale = 1) {
 function drawAnimalSprite(c, skin, facing, walkPhase, anim, weaponId) {
   c.save(); c.scale(facing, 1);
   const legSwing = Math.sin(walkPhase) * 6;
-
-  if (skin.id === 'fox') {
-    c.fillStyle = '#ef6c00'; c.beginPath(); c.ellipse(-18, 8, 12, 6, -0.4, 0, Math.PI*2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-26, 4, 4, 0, Math.PI*2); c.fill();
-  } else if (skin.id === 'crocodile' || skin.id === 'dragon') {
-    c.fillStyle = skin.body; c.beginPath(); c.moveTo(-10, 12); c.lineTo(-28, 16); c.lineTo(-10, 4); c.fill();
-  } else if (skin.id === 'shark') {
-    c.fillStyle = skin.body; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-20, -14); c.lineTo(-4, 0); c.fill();
-  }
-
+  if (skin.id === 'fox') { c.fillStyle = '#ef6c00'; c.beginPath(); c.ellipse(-18, 8, 12, 6, -0.4, 0, Math.PI*2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-26, 4, 4, 0, Math.PI*2); c.fill(); }
+  else if (skin.id === 'crocodile' || skin.id === 'dragon') { c.fillStyle = skin.body; c.beginPath(); c.moveTo(-10, 12); c.lineTo(-28, 16); c.lineTo(-10, 4); c.fill(); }
+  else if (skin.id === 'shark') { c.fillStyle = skin.body; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-20, -14); c.lineTo(-4, 0); c.fill(); }
   c.fillStyle = skin.snout; c.fillRect(-7 - legSwing, 16, 7, 14);
-
-  if (skin.id === 'turtle') {
-    c.fillStyle = '#2e7d32'; c.beginPath(); c.arc(-6, 4, 16, Math.PI*0.6, Math.PI*1.6); c.fill();
-  } else if (skin.id === 'dragon') {
-    c.fillStyle = '#ffca28'; c.beginPath(); c.moveTo(-6, -2); c.lineTo(-24, -18); c.lineTo(-14, 6); c.fill();
-  }
-
+  if (skin.id === 'turtle') { c.fillStyle = '#2e7d32'; c.beginPath(); c.arc(-6, 4, 16, Math.PI*0.6, Math.PI*1.6); c.fill(); }
+  else if (skin.id === 'dragon') { c.fillStyle = '#ffca28'; c.beginPath(); c.moveTo(-6, -2); c.lineTo(-24, -18); c.lineTo(-14, 6); c.fill(); }
   c.fillStyle = skin.body; c.beginPath(); c.roundRect(-12, -8, 24, 26, 8); c.fill();
   c.fillStyle = skin.belly; c.beginPath(); c.roundRect(-4, -4, 14, 18, 6); c.fill();
   c.fillStyle = skin.body; c.fillRect(0 + legSwing, 16, 7, 14);
   c.fillStyle = skin.body; c.beginPath(); c.roundRect(-10, -28, 26, 22, 8); c.fill();
-
-  if (skin.id === 'fox' || skin.id === 'cat') {
-    c.beginPath(); c.moveTo(-6,-26); c.lineTo(-2,-38); c.lineTo(4,-26); c.fill();
-    c.beginPath(); c.moveTo(4,-26); c.lineTo(8,-38); c.lineTo(14,-26); c.fill();
-  } else if (skin.id === 'dragon') {
-    c.fillStyle = '#ffd54f'; c.beginPath(); c.moveTo(-6,-26); c.lineTo(-12,-38); c.lineTo(0,-26); c.fill();
-  } else if (skin.id !== 'turtle' && skin.id !== 'shark') {
-    c.fillStyle = skin.snout; c.beginPath(); c.arc(-4, -28, 4, 0, Math.PI*2); c.fill();
-  }
-
+  if (skin.id === 'fox' || skin.id === 'cat') { c.beginPath(); c.moveTo(-6,-26); c.lineTo(-2,-38); c.lineTo(4,-26); c.fill(); c.beginPath(); c.moveTo(4,-26); c.lineTo(8,-38); c.lineTo(14,-26); c.fill(); }
+  else if (skin.id === 'dragon') { c.fillStyle = '#ffd54f'; c.beginPath(); c.moveTo(-6,-26); c.lineTo(-12,-38); c.lineTo(0,-26); c.fill(); }
+  else if (skin.id !== 'turtle' && skin.id !== 'shark') { c.fillStyle = skin.snout; c.beginPath(); c.arc(-4, -28, 4, 0, Math.PI*2); c.fill(); }
   c.fillStyle = skin.snout; c.beginPath(); c.roundRect(6, -20, 14, 12, 5); c.fill();
-
   if (skin.id === 'raccoon') { c.fillStyle = '#212121'; c.fillRect(4, -24, 12, 7); }
-  else if (skin.id === 'crocodile' || skin.id === 'shark') {
-    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(10,-10); c.lineTo(12,-6); c.lineTo(14,-10); c.lineTo(16,-6); c.lineTo(18,-10); c.fill();
-  } else if (skin.id === 'boar') {
-    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(16,-11); c.lineTo(23,-16); c.lineTo(19,-9); c.fill();
-  }
-
-  c.fillStyle = skin.eye; c.fillRect(8, -22, 3, 3);
-  c.fillStyle = '#000'; c.fillRect(17, -18, 3, 3);
-
-  if (weaponId) {
-    c.save(); c.translate(8, 2);
-    if (anim > 0) c.rotate(0.7);
-    drawWeaponSprite(c, weaponId, 12, 0, 1);
-    c.restore();
-  }
+  else if (skin.id === 'crocodile' || skin.id === 'shark') { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(10,-10); c.lineTo(12,-6); c.lineTo(14,-10); c.lineTo(16,-6); c.lineTo(18,-10); c.fill(); }
+  else if (skin.id === 'boar') { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(16,-11); c.lineTo(23,-16); c.lineTo(19,-9); c.fill(); }
+  c.fillStyle = skin.eye; c.fillRect(8, -22, 3, 3); c.fillStyle = '#000'; c.fillRect(17, -18, 3, 3);
+  if (weaponId) { c.save(); c.translate(8, 2); if (anim > 0) c.rotate(0.7); drawWeaponSprite(c, weaponId, 12, 0, 1); c.restore(); }
   c.fillStyle = skin.body; c.beginPath(); c.roundRect(2, -2, 12, 6, 3); c.fill();
   c.restore();
 }
 
+function setSkinTab(num) {
+  activeSkinTab = num;
+  document.getElementById('tab-p1').classList.toggle('active', num === 1);
+  document.getElementById('tab-p2').classList.toggle('active', num === 2);
+  document.getElementById('skin-panel-title').innerText = `ВЫБОР ПЕРСОНАЖА ДЛЯ ИГРОКА ${num}`;
+  renderMenu();
+}
+
 function renderMenu() {
   document.getElementById('coins-val').innerText = coins;
+  const activeId = activeSkinTab === 1 ? skinP1 : skinP2;
   const skinList = document.getElementById('skin-list'); skinList.innerHTML = '';
   SKINS.forEach(s => {
-    const owned = unlockedSkins.includes(s.id);
-    const div = document.createElement('div'); div.className = 'slot' + (currentSkin === s.id ? ' active' : '');
+    const owned = unlockedSkins.includes(s.id) || s.price === 0;
+    const div = document.createElement('div'); div.className = 'slot' + (activeId === s.id ? ' active' : '');
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
     const c = cv.getContext('2d'); c.translate(32, 36);
     drawAnimalSprite(c, s, 1, 0, 0, null);
     div.appendChild(cv);
     const lbl = document.createElement('div');
-    lbl.innerHTML = `<b>${s.name}</b><br><span style="color:#ffd54f">${owned ? (currentSkin===s.id?'✅ ВЫБРАНО':'ВЫБРАТЬ') : '💰 '+s.price}</span>`;
+    lbl.innerHTML = `<b>${s.name}</b><br><span style="color:#ffd54f">${owned ? (activeId===s.id?'✅ ВЫБРАНО':'ВЫБРАТЬ') : '💰 '+s.price}</span>`;
     div.appendChild(lbl);
     div.onclick = () => {
-      if (owned) { currentSkin = s.id; localStorage.setItem('capy4_cur_skin', s.id); }
-      else if (coins >= s.price) {
-        coins -= s.price; unlockedSkins.push(s.id); currentSkin = s.id;
-        localStorage.setItem('capy4_coins', coins); localStorage.setItem('capy4_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('capy4_cur_skin', s.id);
+      if (owned) {
+        if (activeSkinTab === 1) { skinP1 = s.id; localStorage.setItem('capy2p_s1', s.id); }
+        else { skinP2 = s.id; localStorage.setItem('capy2p_s2', s.id); }
+      } else if (coins >= s.price) {
+        coins -= s.price; unlockedSkins.push(s.id);
+        if (activeSkinTab === 1) { skinP1 = s.id; localStorage.setItem('capy2p_s1', s.id); }
+        else { skinP2 = s.id; localStorage.setItem('capy2p_s2', s.id); }
+        localStorage.setItem('capy2p_coins', coins); localStorage.setItem('capy2p_skins', JSON.stringify(unlockedSkins));
       }
       renderMenu();
     };
@@ -341,7 +314,6 @@ function renderMenu() {
   });
 }
 renderMenu();
-
 function openMenu() { gameRunning = false; document.getElementById('menu').style.display = 'flex'; renderMenu(); }
 
 let gameRunning = false, roundEnding = false;
@@ -354,8 +326,8 @@ function buildMap() {
   for (let p of m.platforms) blocks.push({ x: p.x, y: p.y, w: p.w, h: p.h, hp: 999, isBrick: false });
 }
 
-function createPlayer(x, y, isBot, skinId) {
-  return { x, y, w: 28, h: 56, vx: 0, vy: 0, facing: isBot ? -1 : 1, onGround: false, isBot, skin: SKINS.find(s => s.id === skinId) || SKINS.at(0), weapon: null, ammo: 0, cd: 0, anim: 0, walk: 0, grabbedBy: null };
+function createPlayer(x, y, facing, skinId) {
+  return { x, y, w: 28, h: 56, vx: 0, vy: 0, facing, onGround: false, skin: SKINS.find(s => s.id === skinId) || SKINS.at(0), weapon: null, ammo: 0, cd: 0, anim: 0, walk: 0, grabbedBy: null };
 }
 
 function spawnAtPlatform() {
@@ -377,36 +349,39 @@ function resetRound() {
   buildMap();
   bullets = new Array(); drops = new Array(); puddles = new Array(); shrooms = new Array(); triangles = new Array(); laserBeams = new Array(); repulsors = new Array(); particles = new Array();
   blackHole = null; stormTimer = 0; stormOwner = null;
-  p1 = createPlayer(180, 150, false, currentSkin);
-  p2 = createPlayer(VW - 220, 150, true, SKINS.at(Math.floor(Math.random() * SKINS.length)).id);
+  p1 = createPlayer(180, 150, 1, skinP1);
+  p2 = createPlayer(VW - 220, 150, -1, skinP2);
   for (let i = 0; i < 4; i++) spawnAtPlatform();
   document.getElementById('msg').innerText = ''; roundEnding = false;
 }
 
-const keys = { left: false, right: false, jump: false, fire: false };
-const bindBtn = (id, k) => {
+let p1L = false, p1R = false, p1J = false, p1F = false;
+let p2L = false, p2R = false, p2J = false, p2F = false;
+
+function bindTouch(id, setFn) {
   const el = document.getElementById(id);
-  el.addEventListener('touchstart', e => { e.preventDefault(); keys.k = true; });
-  el.addEventListener('touchend', e => { e.preventDefault(); keys.k = false; });
-  el.addEventListener('mousedown', () => keys.k = true);
-  el.addEventListener('mouseup', () => keys.k = false);
-};
-bindBtn('btn-left', 'left'); bindBtn('btn-right', 'right'); bindBtn('btn-jump', 'jump'); bindBtn('btn-fire', 'fire');
-document.getElementById('btn-pick').addEventListener('touchstart', e => { e.preventDefault(); pickOrThrow(p1); });
-document.getElementById('btn-pick').addEventListener('mousedown', () => pickOrThrow(p1));
+  el.addEventListener('touchstart', e => { e.preventDefault(); setFn(true); }, { passive: false });
+  el.addEventListener('touchend', e => { e.preventDefault(); setFn(false); }, { passive: false });
+  el.addEventListener('touchcancel', e => { e.preventDefault(); setFn(false); }, { passive: false });
+  el.addEventListener('mousedown', () => setFn(true));
+  el.addEventListener('mouseup', () => setFn(false));
+  el.addEventListener('mouseleave', () => setFn(false));
+}
+bindTouch('p1-left', v => p1L = v); bindTouch('p1-right', v => p1R = v); bindTouch('p1-jump', v => p1J = v); bindTouch('p1-fire', v => p1F = v);
+bindTouch('p2-left', v => p2L = v); bindTouch('p2-right', v => p2R = v); bindTouch('p2-jump', v => p2J = v); bindTouch('p2-fire', v => p2F = v);
+
+document.getElementById('p1-pick').addEventListener('touchstart', e => { e.preventDefault(); pickOrThrow(p1); }, { passive: false });
+document.getElementById('p1-pick').addEventListener('mousedown', () => pickOrThrow(p1));
+document.getElementById('p2-pick').addEventListener('touchstart', e => { e.preventDefault(); pickOrThrow(p2); }, { passive: false });
+document.getElementById('p2-pick').addEventListener('mousedown', () => pickOrThrow(p2));
 
 window.addEventListener('keydown', e => {
-  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
-  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
-  if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = true;
-  if (e.code === 'KeyR' || e.code === 'KeyK') keys.fire = true;
-  if (e.code === 'KeyE' || e.code === 'KeyL') pickOrThrow(p1);
+  if (e.code === 'KeyA') p1L = true; if (e.code === 'KeyD') p1R = true; if (e.code === 'KeyW') p1J = true; if (e.code === 'KeyR' || e.code === 'Space') p1F = true; if (e.code === 'KeyE') pickOrThrow(p1);
+  if (e.code === 'ArrowLeft') p2L = true; if (e.code === 'ArrowRight') p2R = true; if (e.code === 'ArrowUp') p2J = true; if (e.code === 'KeyK' || e.code === 'Enter') p2F = true; if (e.code === 'KeyL' || e.code === 'ShiftRight') pickOrThrow(p2);
 });
 window.addEventListener('keyup', e => {
-  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
-  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
-  if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = false;
-  if (e.code === 'KeyR' || e.code === 'KeyK') keys.fire = false;
+  if (e.code === 'KeyA') p1L = false; if (e.code === 'KeyD') p1R = false; if (e.code === 'KeyW') p1J = false; if (e.code === 'KeyR' || e.code === 'Space') p1F = false;
+  if (e.code === 'ArrowLeft') p2L = false; if (e.code === 'ArrowRight') p2R = false; if (e.code === 'ArrowUp') p2J = false; if (e.code === 'KeyK' || e.code === 'Enter') p2F = false;
 });
 
 function pickOrThrow(p) {
@@ -427,8 +402,9 @@ function killPlayer(victim) {
   if (roundEnding) return;
   roundEnding = true;
   for (let i = 0; i < 30; i++) particles.push({ x: victim.x+14, y: victim.y+28, vx: (Math.random()-0.5)*16, vy: (Math.random()-0.5)*16, color: '#ff1744', life: 35 });
-  if (victim === p2) { scoreP1++; coins += 50; localStorage.setItem('capy4_coins', coins); document.getElementById('msg').innerText = '🏆 ПОБЕДА! +50 💰'; }
-  else { scoreP2++; document.getElementById('msg').innerText = '💀 ВАС УБИЛИ!'; }
+  coins += 50; localStorage.setItem('capy2p_coins', coins);
+  if (victim === p2) { scoreP1++; document.getElementById('msg').innerText = '🏆 ПОБЕДИЛ ИГРОК 1! +50 💰'; }
+  else { scoreP2++; document.getElementById('msg').innerText = '🏆 ПОБЕДИЛ ИГРОК 2! +50 💰'; }
   setTimeout(resetRound, 1800);
 }
 
@@ -484,12 +460,12 @@ function checkBlockCol(obj, isX) {
   }
 }
 
-function updatePlayer(p, inp) {
+function updatePlayer(p, left, right, jump, fire) {
   if (p.cd > 0) p.cd--; if (p.anim > 0) p.anim--;
   if (p.grabbedBy) { p.x = p.grabbedBy.x + p.grabbedBy.facing * 32; p.y = p.grabbedBy.y - 4; if (p.y > VH || p.x < -30 || p.x > VW + 30) killPlayer(p); return; }
-  if (inp.left) { p.vx = -6; p.facing = -1; p.walk += 0.25; } else if (inp.right) { p.vx = 6; p.facing = 1; p.walk += 0.25; } else { p.vx *= 0.8; p.walk = 0; }
-  if (inp.jump && p.onGround) { p.vy = -14; p.onGround = false; }
-  if (inp.fire) shoot(p);
+  if (left) { p.vx = -6; p.facing = -1; p.walk += 0.25; } else if (right) { p.vx = 6; p.facing = 1; p.walk += 0.25; } else { p.vx *= 0.8; p.walk = 0; }
+  if (jump && p.onGround) { p.vy = -14; p.onGround = false; }
+  if (fire) shoot(p);
   p.vy += 0.65; p.x += p.vx; checkBlockCol(p, true); p.y += p.vy; p.onGround = false; checkBlockCol(p, false);
   for (let sh of shrooms) if (Math.abs((p.x + p.w/2) - sh.x) < 28 && Math.abs((p.y + p.h) - sh.y) < 18 && p.vy >= 0) { p.vy = -21; p.onGround = false; }
   for (let pd of puddles) if (Math.abs((p.x + p.w/2) - pd.x) < pd.w/2 && Math.abs((p.y + p.h) - pd.y) < 16) {
@@ -499,28 +475,13 @@ function updatePlayer(p, inp) {
   if (p.y > VH) killPlayer(p);
 }
 
-function updateBot() {
-  const inp = { left: false, right: false, jump: false, fire: false };
-  if (!p2.weapon && drops.length > 0) {
-    const d = drops.at(0);
-    if (d.x < p2.x - 10) inp.left = true; else if (d.x > p2.x + 10) inp.right = true;
-    if (d.y < p2.y - 30 && Math.random() < 0.06) inp.jump = true;
-    if (Math.hypot((p2.x+14) - d.x, (p2.y+28) - d.y) < 65) pickOrThrow(p2);
-  } else {
-    const dx = p1.x - p2.x; p2.facing = dx > 0 ? 1 : -1;
-    if (Math.abs(dx) > 260) { if (dx > 0) inp.right = true; else inp.left = true; }
-    if ((p1.y < p2.y - 50 || Math.abs(p2.vx) < 0.5) && Math.random() < 0.05) inp.jump = true;
-    if (Math.abs(p1.y - p2.y) < 100) inp.fire = true;
-  }
-  updatePlayer(p2, inp);
-}
-
 function loop() {
   if (!gameRunning) return;
   requestAnimationFrame(loop);
   spawnTimer++;
   if (spawnTimer > 180) { spawnTimer = 0; spawnAtPlatform(); }
-  updatePlayer(p1, keys); updateBot();
+  updatePlayer(p1, p1L, p1R, p1J, p1F);
+  updatePlayer(p2, p2L, p2R, p2J, p2F);
 
   if (blackHole) {
     blackHole.x += blackHole.vx; blackHole.vx *= 0.96; blackHole.r += 0.5;
@@ -665,7 +626,7 @@ function draw() {
 
   ctx.restore();
   document.getElementById('p1-wep').innerText = p1.weapon ? `${p1.weapon.name} (${p1.ammo===999?'∞':p1.ammo})` : 'РУКИ';
-  document.getElementById('p2-wep').innerText = p2.weapon ? p2.weapon.name : 'РУКИ';
+  document.getElementById('p2-wep').innerText = p2.weapon ? `${p2.weapon.name} (${p2.ammo===999?'∞':p2.ammo})` : 'РУКИ';
   document.getElementById('score-box').innerText = `${scoreP1} : ${scoreP2}`;
 }
 </script>
